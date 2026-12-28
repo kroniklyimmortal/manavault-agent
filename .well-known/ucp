@@ -29,5 +29,16 @@
   },
   "name": "ManaVault",
   "description": "A personal Magic: The Gathering collection app for Android. It looks up the price and stock of cards its owner has, at most once a day per card, and links each card to the store's product page. It never buys, adds to carts or checks out.",
-  "homepage": "https://github.com/kroniklyimmortal/manavault-agent"
+  "homepage": "https://github.com/kroniklyimmortal/manavault-agent",
+  "keys": [
+    {
+      "kid": "manavault-2026-12",
+      "kty": "EC",
+      "crv": "P-256",
+      "x": "W-XUdGkzCVLoJQ0XCHaUnMXrtKIQqW4uESQOYa35NDM",
+      "y": "kYNhLqkMrAdg-woc1kHXk8vq2p8Hqile_s5GU0t98Zs",
+      "use": "sig",
+      "alg": "ES256"
+    }
+  ]
 }
