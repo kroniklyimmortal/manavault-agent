@@ -1,0 +1,11 @@
+# ManaVault agent profile
+
+ManaVault is a personal Magic: The Gathering collection app for Android.
+
+This repository holds only its public agent profile (`.well-known/ucp`), which stores using Shopify's Universal Commerce
+Protocol read to see who is asking. ManaVault uses it to look up price and stock for cards its owner has:
+
+- read-only catalogue lookups (search and product detail), never carts or checkout;
+- at most once a day per card, one request at a time;
+- it slows down when a store answers 429 and follows Retry-After;
+- every card links back to the store's own product page.
