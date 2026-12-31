@@ -10,3 +10,8 @@ Protocol read to see who is asking. ManaVault uses it to look up price and stock
 - it slows down when a store answers 429 and follows Retry-After;
 - every card links back to the store's own product page.
 - every request is signed (HTTP Message Signatures, ES256); the public key is in the profile's `keys`.
+
+## Silver City Games prices
+
+`silvercity/` holds a daily copy of Silver City Games' Magic singles in stock (prices in CAD, stock, links), made by a
+scheduled job; see [silvercity/README.md](silvercity/README.md).
