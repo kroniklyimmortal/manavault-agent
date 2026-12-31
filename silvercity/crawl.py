@@ -81,7 +81,56 @@ def scryfall_sets():
     alias = {"secret lair drop series": "sld", "secret lair drop": "sld", "the list": "plst", "mystery booster": "mb1",
              "mystery booster playtest cards": "cmb1", "commander collection black": "cc2", "commander collection green": "cc1"}
     by.update(alias)
+    # Which Commander / promo / art-series set belongs to which main set (Scryfall's parent_set_code).
+    by["__children__"] = {}
+    for s in data:
+        if s.get("digital") or not s.get("parent_set_code"): continue
+        kind = "art" if "Art Series" in s["name"] else s.get("set_type")
+        by["__children__"].setdefault((s["parent_set_code"], kind), s["code"])
     return by
+
+
+ORDINAL = {"4th": "fourth", "5th": "fifth", "6th": "sixth", "7th": "seventh", "8th": "eighth", "9th": "ninth", "10th": "tenth"}
+EXTRA = {"the list reprints": "plst", "commander": "cmd", "timeshifted": "tsb", "ravnica allegiance guild kits": "gk2",
+         "guilds of ravnica guild kits": "gk1", "outlaws of thunder junction the big score": "big",
+         "march of the machine multiverse legends": "mul", "the brothers war retro frame artifacts": "brr",
+         "secret lair showdown": "sls", "mystery booster 2 playtest cards": "mb2"}
+
+
+def set_code(name, by):
+    """Scryfall set code for the store's set name ("Commander: Zendikar Rising" -> znc), or None."""
+    n = norm(name)
+    if n in EXTRA: return EXTRA[n]
+    m = re.match(r"^(.*?)\s*\(([A-Za-z0-9]{2,5})\)$", name)        # "Magic 2013 (M13)"
+    tries = [n] + ([norm(m.group(1)), m.group(2).lower()] if m else [])
+    first = n.split(" ")[0]
+    if first in ORDINAL: tries.append(norm(ORDINAL[first] + " " + n[len(first):]))
+    if ":" in name:
+        head, tail = name.split(":", 1)
+        h, t = norm(head), norm(tail)
+        t = re.sub(r"\s*eternal legal$", "", t)
+        kids = by.get("__children__", {})
+        kind = {"commander": "commander", "promo pack": "promo", "art series": "art"}.get(h)
+        if kind:
+            # "Commander: Streets of New Capenna" is the Commander set whose main set is Streets of New Capenna (ncc).
+            parent = by.get(t) or by.get(re.sub(r"^the ", "", t))
+            allcodes = {v for k, v in by.items() if k != "__children__"}
+            if parent and kind == "promo" and "p" + parent in allcodes: return "p" + parent
+            if parent and (parent, kind) in kids: return kids[(parent, kind)]
+            if parent and kind == "commander" and (parent, "commander") not in kids:
+                for (pc, kk), code in kids.items():
+                    if pc == parent and kk in ("commander",): return code
+            names = {"commander": [t + " commander"], "promo": [t + " promos"], "art": [t + " art series"]}[kind]
+            for k in names:
+                if k in by: return by[k]
+            return None      # never fall back to the main set for these
+        if h == "universes beyond": tries += [t, t + " commander"]
+        tries += [n.replace(" eternal legal", " eternal"), t, h + " " + t, t + " eternal"]
+    codes = {v for k, v in by.items() if k != "__children__"}
+    for k in tries:
+        if k in by: return by[k]
+        if len(k) <= 5 and k in codes: return k
+    return None
 
 
 def sitemap():
@@ -138,7 +187,7 @@ def main():
         except Exception as e: print(f"  skip {g}: {e}", flush=True); continue
         for it in got:
             pid = str(it.get("productId") or it.get("inventoryId"))
-            code = sets.get(norm(it.get("setName") or ""))
+            code = set_code(it.get("setName") or "", sets)
             if code is None: unmatched.add(it.get("setName"))
             items[pid] = {
                 "id": pid, "name": it.get("name"), "set": code, "setName": it.get("setName"), "num": str(it.get("number") or ""),
